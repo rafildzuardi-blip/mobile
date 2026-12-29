@@ -1,0 +1,68 @@
+rules_version = '2';
+
+// Aturan keamanan Cloud Firestore untuk BengkelKu.
+// Salin seluruh isi file ini ke Firebase Console > Firestore Database > Rules > Publish.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function sudahLogin() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return sudahLogin() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // ===== Profil pengguna =====
+    match /users/{uid} {
+      allow read: if sudahLogin() && (request.auth.uid == uid || isAdmin());
+      // Akun baru wajib ber-role pelanggan (admin hanya bisa diatur dari Console)
+      allow create: if sudahLogin() && request.auth.uid == uid
+                    && request.resource.data.role == 'pelanggan';
+      // Admin boleh mengubah role akun lain.
+      // Pengguna biasa boleh mengubah profilnya, tapi tidak boleh mengubah role.
+      allow update: if isAdmin() || (
+                      sudahLogin() && request.auth.uid == uid
+                      && request.resource.data.role == resource.data.role
+                    );
+    }
+
+    // ===== Layanan bengkel =====
+    match /layanan/{id} {
+      allow read: if sudahLogin();
+      allow write: if isAdmin();
+    }
+
+    // ===== Info bengkel (alamat, jam buka, promo, dll.) =====
+    match /pengaturan/{id} {
+      allow read: if sudahLogin();
+      allow write: if isAdmin();
+    }
+
+    // ===== Booking servis =====
+    match /bookings/{id} {
+      // Pelanggan hanya melihat booking miliknya; admin melihat semua
+      allow read: if sudahLogin() &&
+                  (resource.data.uid == request.auth.uid || isAdmin());
+
+      // Booking baru harus milik sendiri dan berstatus "menunggu"
+      allow create: if sudahLogin()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'menunggu';
+
+      // Admin boleh mengubah status apa pun.
+      // Pelanggan hanya boleh membatalkan booking miliknya yang masih "menunggu".
+      allow update: if isAdmin() || (
+                      sudahLogin()
+                      && resource.data.uid == request.auth.uid
+                      && resource.data.status == 'menunggu'
+                      && request.resource.data.status == 'dibatalkan'
+                      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+                    );
+
+      // Hanya admin yang boleh menghapus
+      allow delete: if isAdmin();
+    }
+  }
+}

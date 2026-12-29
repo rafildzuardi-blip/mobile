@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "320283291877",
+    "project_id": "bengkelku-e3308",
+    "storage_bucket": "bengkelku-e3308.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:320283291877:android:22c291f92c6016f7dee40c",
+        "android_client_info": {
+          "package_name": "com.example.bengkel"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBuYLUYJigiU3RKKtKTLbrL6G_DbA8tprg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
